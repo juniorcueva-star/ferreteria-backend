@@ -461,3 +461,15 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   `ventas_por_tienda`, `productos_mas_vendidos` y `deudores`. Una herramienta de otro rol no se ejecuta aunque el
   modelo la pida. Tope de `IA_PREGUNTAS_POR_DIA` (50) por usuario; el contador esta en memoria (se reinicia al cambiar
   el dia o al reiniciar). `ModeloIa` separa el SDK para probar con un modelo simulado. Guia: `docs/GUIA_CLAVE_IA.md`.
+- **D114. Importar productos desde Excel.** Para cargar los catalogos de los proveedores (BALLACK, WUSTER, BUQUE,
+  TORAN y los que vengan) sin escribirlos uno por uno. `GET /api/productos/importacion/plantilla` da un .xlsx con la
+  hoja `Productos` (una fila por presentacion; las filas con el mismo codigo son el mismo producto y sus datos salen de
+  la primera), un `Ejemplo`, `Instrucciones` y `Listas` (presentaciones de `unidad_medida` y categorias). Unidad base y
+  Principal tienen lista desplegable; Codigo y Codigo de barras son texto para no perder ceros a la izquierda.
+  `POST /api/productos/importacion` (multipart `archivo`) con `confirmar=false` solo lee y valida y devuelve la vista
+  previa y los errores por fila (con el numero de fila que ve el usuario en Excel); con `confirmar=true` guarda todo o
+  nada en una transaccion: crea las categorias que falten y cada producto con `ProductoService.crear` (mismas reglas y
+  auditoria que el formulario). Un codigo que ya existe se omite: importar nunca modifica productos existentes (para
+  cambiar precios se usa el sistema). El costo opcional va a `costo_referencia` y recalcula el precio sugerido. Acepta
+  coma o punto decimal, "S/" y sinonimos de unidad (und, kg, mts). Tope: 5000 filas y 20 presentaciones por producto.
+  Solo ADMIN (la plantilla tambien).

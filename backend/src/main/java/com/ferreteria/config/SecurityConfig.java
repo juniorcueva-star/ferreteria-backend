@@ -89,6 +89,7 @@ public class SecurityConfig {
                 // Catalogo: todos consultan, solo el ADMIN modifica. Costos e historial de precios: solo ADMIN
                 .requestMatchers(HttpMethod.GET, "/api/productos/*/presentaciones/*/precio-sugerido",
                         "/api/productos/*/presentaciones/*/historial-precios").hasRole(ADMIN)
+                .requestMatchers("/api/productos/importacion/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/categorias/**", "/api/productos/**").authenticated()
                 .requestMatchers("/api/categorias/**", "/api/productos/**").hasRole(ADMIN)
                 // Compras

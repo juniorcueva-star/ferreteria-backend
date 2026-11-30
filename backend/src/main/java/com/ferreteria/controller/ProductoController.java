@@ -1,5 +1,9 @@
 package com.ferreteria.controller;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import com.ferreteria.service.ImportacionProductosService;
+import com.ferreteria.dto.catalogo.ImportacionResponse;
 import com.ferreteria.dto.catalogo.AccionLoteRequest;
 import com.ferreteria.dto.catalogo.AccionLoteResponse;
 import com.ferreteria.dto.catalogo.CompletoRequest;
@@ -53,6 +57,7 @@ public class ProductoController {
     private final CompletoService completoService;
     private final ProductoService productoService;
     private final CatalogoDocumentosService catalogoDocumentos;
+    private final ImportacionProductosService importacion;
 
     @Operation(summary = "Listar productos", description = "Filtros: texto (palabras del codigo, nombre, marca, tipo o medida; acepta abreviaturas como per o hex), categoriaId, "
             + "unidadBase, activo y enOferta (con una oferta vigente hoy). Incluye las presentaciones con sus precios")
@@ -213,5 +218,26 @@ public class ProductoController {
     @DeleteMapping("/{id}/imagen")
     public ProductoResponse eliminarImagen(@PathVariable Long id) {
         return productoService.eliminarImagen(id);
+    }
+
+    @Operation(summary = "Plantilla de Excel para importar productos", description = "Hoja Productos (una fila por "
+            + "presentacion; el mismo codigo en varias filas es el mismo producto), un ejemplo, instrucciones y las "
+            + "listas de presentaciones y categorias. Solo ADMIN")
+    @GetMapping(value = "/importacion/plantilla", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    public ResponseEntity<byte[]> plantillaImportacion() {
+        return ResponseEntity.ok()
+                .contentType(ExportacionController.EXCEL)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("plantilla-productos.xlsx").build().toString())
+                .body(importacion.plantilla());
+    }
+
+    @Operation(summary = "Importar productos desde Excel", description = "Con confirmar=false (por defecto) solo lee y "
+            + "valida: devuelve la vista previa y los errores por fila. Con confirmar=true guarda todo si no hay errores "
+            + "(si hay, no guarda nada). Crea las categorias que falten; los codigos que ya existen se omiten. Solo ADMIN")
+    @PostMapping(value = "/importacion", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImportacionResponse importar(@RequestPart("archivo") MultipartFile archivo,
+                                        @RequestParam(defaultValue = "false") boolean confirmar) {
+        return importacion.importar(archivo, confirmar);
     }
 }
