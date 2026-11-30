@@ -473,3 +473,10 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   cambiar precios se usa el sistema). El costo opcional va a `costo_referencia` y recalcula el precio sugerido. Acepta
   coma o punto decimal, "S/" y sinonimos de unidad (und, kg, mts). Tope: 5000 filas y 20 presentaciones por producto.
   Solo ADMIN (la plantilla tambien).
+- **D115. Catálogo de RUMI IMPORT en Excel.** `docs/catalogos/catalogo-rumi-import.xlsx` (676 productos, 1084
+  presentaciones) se genera con `docs/catalogos/generar_catalogo_rumi.py` a partir del texto de los PDF. Se usan los
+  códigos del proveedor cuando existen (como texto, con ceros a la izquierda) y códigos con prefijo de marca cuando no
+  (`TOR-`, `WUS-`, `BAL-`, `BUQ-`). Los precios son simulados y lo asumido o los errores del catálogo quedan en la
+  columna Observaciones. Para no llenar la caja de categorías se reutilizan las de V2 y V9 y solo se agregan 5.
+  Las cadenas grado 30 se cuentan en metros y tienen la presentación "Kilo" con factor = metros por kilo (del peso por
+  100 m del catálogo), así se venden por metro o por kilo sin otra unidad base.
