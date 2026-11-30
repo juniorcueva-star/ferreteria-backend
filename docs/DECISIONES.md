@@ -480,3 +480,13 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   columna Observaciones. Para no llenar la caja de categorías se reutilizan las de V2 y V9 y solo se agregan 5.
   Las cadenas grado 30 se cuentan en metros y tienen la presentación "Kilo" con factor = metros por kilo (del peso por
   100 m del catálogo), así se venden por metro o por kilo sin otra unidad base.
+- **D116. Mapa del almacén.** Pedido: que hasta un niño encuentre un producto desde la puerta. V21 agrega a `stock`
+  `pasillo` (ROJO, AZUL, VERDE, NARANJA), `estante` (1 a 5, el 1 junto a la entrada del pasillo) y `nivel` (1 abajo,
+  2 al medio, 3 arriba), los tres juntos o ninguno (CHECK). El plano es fijo (puerta abajo al centro, pasillo de
+  entrada, rojo y azul a la izquierda, verde y naranja a la derecha, estantes a la izquierda de cada camino) y está
+  igual en `PasilloAlmacen` y en `src/logica/mapaAlmacen.ts` del frontend. `PUT /api/inventario/stock/ubicacion-fisica`
+  acepta pasillo, estante y nivel y arma el texto `ubicacion_fisica` ("Pasillo Rojo, estante 3, arriba"), así las
+  listas, la guía de traslado y el asistente siguen usando el texto; con solo texto libre el producto sale del mapa.
+  `GET /api/inventario/mapa` (cualquier usuario, solo lectura, como la disponibilidad) devuelve los productos activos
+  ubicados. El frontend dibuja el plano en SVG, la ruta desde la puerta con tramos rectos y los pasos en palabras
+  simples (hacia dónde girar, qué estante contar y dónde mirar). Los datos de demostración se ubican solos al arrancar.

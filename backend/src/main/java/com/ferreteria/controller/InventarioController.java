@@ -1,5 +1,6 @@
 package com.ferreteria.controller;
 
+import com.ferreteria.dto.inventario.MapaAlmacenResponse;
 import com.ferreteria.dto.comun.PaginaResponse;
 import com.ferreteria.dto.inventario.AjusteRequest;
 import com.ferreteria.dto.inventario.InventarioInicialRequest;
@@ -70,8 +71,18 @@ public class InventarioController {
         return inventarioService.resumirStock(productoIds, texto, categoriaId, pageable);
     }
 
-    @Operation(summary = "Ubicacion fisica de un producto", description = "Donde esta dentro de la ubicacion (Ej: "
-            + "Pasillo 3 - Estante B). El ALMACENERO en su almacen; el ADMIN en cualquiera (indica ubicacionId)")
+    @Operation(summary = "Mapa de una ubicacion", description = "Productos con pasillo (ROJO, AZUL, VERDE, NARANJA), "
+            + "estante (1 a 5, desde la entrada del pasillo) y nivel (1 abajo, 2 al medio, 3 arriba) para dibujar el "
+            + "mapa y guiar desde la puerta. Solo lectura, para cualquier usuario. Sin ubicacionId: la del usuario o el "
+            + "primer almacen")
+    @GetMapping("/mapa")
+    public MapaAlmacenResponse mapa(@RequestParam(required = false) Long ubicacionId) {
+        return inventarioService.mapa(ubicacionId);
+    }
+
+    @Operation(summary = "Ubicacion fisica de un producto", description = "En el mapa (pasillo, estante y nivel; el "
+            + "texto se arma solo) o solo texto libre (Ej: Vitrina del mostrador). El ALMACENERO en su almacen; el ADMIN "
+            + "en cualquiera (indica ubicacionId)")
     @PutMapping("/stock/ubicacion-fisica")
     public StockResponse definirUbicacionFisica(@Valid @RequestBody UbicacionFisicaRequest request) {
         return inventarioService.definirUbicacionFisica(request);

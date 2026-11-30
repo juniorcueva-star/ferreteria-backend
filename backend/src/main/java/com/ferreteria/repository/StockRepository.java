@@ -86,4 +86,11 @@ public interface StockRepository extends JpaRepository<Stock, Long>, JpaSpecific
             order by p.nombre, u.nombre
             """)
     List<Stock> conCantidad(@Param("ubicacionId") Long ubicacionId);
+
+    /** Productos activos con lugar en el mapa de una ubicacion. */
+    @Query("""
+            select s from Stock s join fetch s.producto p
+            where s.ubicacion.id = :ubicacionId and s.pasillo is not null and p.activo = true
+            """)
+    List<Stock> enMapa(@Param("ubicacionId") Long ubicacionId);
 }

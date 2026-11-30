@@ -1,5 +1,6 @@
 package com.ferreteria.config;
 
+import com.ferreteria.entity.enums.PasilloAlmacen;
 import com.ferreteria.entity.Categoria;
 import com.ferreteria.entity.Cliente;
 import com.ferreteria.entity.Completo;
@@ -94,6 +95,7 @@ public class DatosDemoConfig implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (ubicacionRepository.existsByNombre(ALMACEN)) {
             log.info("Datos de demostracion ya cargados");
+            transactionTemplate.executeWithoutResult(estado -> ubicarEnMapa());
             return;
         }
         if (passwordDemo == null || passwordDemo.isBlank()) {
@@ -106,8 +108,48 @@ public class DatosDemoConfig implements ApplicationRunner {
             log.warn("No hay un ADMIN (configure ADMIN_PASSWORD): no se cargan los datos de demostracion");
             return;
         }
-        transactionTemplate.executeWithoutResult(estado -> cargar(admin));
+        transactionTemplate.executeWithoutResult(estado -> {
+            cargar(admin);
+            ubicarEnMapa();
+        });
         log.info("Datos de demostracion cargados (usuarios: vendedor1, vendedor2, almacen1)");
+    }
+
+    /**
+     * Lugar de los productos de demostracion en el mapa del almacen central, agrupados como en una ferreteria:
+     * pasillo rojo pernos y clavos, azul herramientas y cerrajeria, verde electricidad y gasfiteria, naranja pintura,
+     * cadenas y cables. Solo llena los que no tienen lugar (asi tambien sirve para bases ya cargadas).
+     */
+    private void ubicarEnMapa() {
+        Ubicacion almacen = ubicacionRepository.findAll().stream().filter(u -> ALMACEN.equals(u.getNombre()))
+                .findFirst().orElse(null);
+        if (almacen == null) {
+            return;
+        }
+        Object[][] lugares = {
+                {"PER-3802", PasilloAlmacen.ROJO, 1, 2}, {"TUE-38", PasilloAlmacen.ROJO, 1, 3},
+                {"ARA-38", PasilloAlmacen.ROJO, 1, 1}, {"CLA-0200", PasilloAlmacen.ROJO, 3, 2},
+                {"CLA-KG03", PasilloAlmacen.ROJO, 3, 1}, {"TOR-0610", PasilloAlmacen.ROJO, 4, 3},
+                {"MAR-0016", PasilloAlmacen.AZUL, 2, 2}, {"BIS-0303", PasilloAlmacen.AZUL, 4, 2},
+                {"CAN-0040", PasilloAlmacen.AZUL, 4, 3}, {"FOC-LED9", PasilloAlmacen.VERDE, 1, 3},
+                {"CIN-AIS3", PasilloAlmacen.VERDE, 1, 2}, {"CAB-THW14", PasilloAlmacen.VERDE, 2, 1},
+                {"TUB-PVC12", PasilloAlmacen.VERDE, 5, 1}, {"PIN-LTXB", PasilloAlmacen.NARANJA, 1, 1},
+                {"CAD-0516", PasilloAlmacen.NARANJA, 3, 1}, {"ALA-N16", PasilloAlmacen.NARANJA, 3, 2},
+                {"MAN-JAR12", PasilloAlmacen.NARANJA, 5, 2}};
+        java.util.Map<String, Long> ids = new java.util.HashMap<>();
+        productoRepository.findAll().forEach(p -> ids.put(p.getCodigo(), p.getId()));
+        for (Object[] lugar : lugares) {
+            java.util.Optional.ofNullable(ids.get((String) lugar[0]))
+                    .flatMap(id -> stockRepository.findByProductoIdAndUbicacionId(id, almacen.getId()))
+                    .filter(st -> st.getPasillo() == null)
+                    .ifPresent(st -> {
+                        PasilloAlmacen pasillo = (PasilloAlmacen) lugar[1];
+                        st.setPasillo(pasillo);
+                        st.setEstante((Integer) lugar[2]);
+                        st.setNivel((Integer) lugar[3]);
+                        st.setUbicacionFisica(pasillo.texto((Integer) lugar[2], (Integer) lugar[3]));
+                    });
+        }
     }
 
     private void cargar(Usuario admin) {

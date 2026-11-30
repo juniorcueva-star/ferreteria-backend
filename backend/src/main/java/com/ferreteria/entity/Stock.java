@@ -1,5 +1,8 @@
 package com.ferreteria.entity;
 
+import com.ferreteria.entity.enums.PasilloAlmacen;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,7 +15,9 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -51,6 +56,17 @@ public class Stock {
     /** Donde esta el producto dentro de la ubicacion, Ej: "Pasillo 3 - Estante B" */
     @Column(name = "ubicacion_fisica", length = 40)
     private String ubicacionFisica;
+
+    /** Lugar en el mapa del almacen (los tres juntos o ninguno). Ver PasilloAlmacen. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private PasilloAlmacen pasillo;
+
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    private Integer estante;
+
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    private Integer nivel;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)

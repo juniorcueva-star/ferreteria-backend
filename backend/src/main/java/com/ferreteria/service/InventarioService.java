@@ -1,5 +1,8 @@
 package com.ferreteria.service;
 
+import com.ferreteria.entity.enums.TipoUbicacion;
+import com.ferreteria.entity.enums.PasilloAlmacen;
+import com.ferreteria.dto.inventario.MapaAlmacenResponse;
 import com.ferreteria.dto.comun.PaginaResponse;
 import com.ferreteria.dto.inventario.AjusteRequest;
 import com.ferreteria.dto.inventario.CantidadEnUbicacion;
@@ -152,10 +155,48 @@ public class InventarioService {
         Ubicacion ubicacion = buscador.ubicacionActiva(accesoUbicacion.ubicacionParaOperar(request.ubicacionId()));
         stockRepository.crearSiNoExiste(producto.getId(), ubicacion.getId());
         Stock stock = stockRepository.bloquear(producto.getId(), ubicacion.getId()).orElseThrow();
-        String nueva = request.ubicacionFisica() == null || request.ubicacionFisica().isBlank()
-                ? null : request.ubicacionFisica().trim();
-        stock.setUbicacionFisica(nueva);
+        if (request.pasillo() != null || request.estante() != null || request.nivel() != null) {
+            if (request.pasillo() == null || request.estante() == null || request.nivel() == null) {
+                throw new ReglaNegocioException("Para ubicarlo en el mapa indique el pasillo, el estante y el nivel");
+            }
+            stock.setPasillo(request.pasillo());
+            stock.setEstante(request.estante());
+            stock.setNivel(request.nivel());
+            stock.setUbicacionFisica(request.pasillo().texto(request.estante(), request.nivel()));
+        } else {
+            String nueva = request.ubicacionFisica() == null || request.ubicacionFisica().isBlank()
+                    ? null : request.ubicacionFisica().trim();
+            stock.setPasillo(null);
+            stock.setEstante(null);
+            stock.setNivel(null);
+            stock.setUbicacionFisica(nueva);
+        }
         return StockResponse.desde(stock);
+    }
+
+    /**
+     * Mapa de una ubicacion con los productos que tienen pasillo, estante y nivel. Es de solo lectura y lo ve
+     * cualquier usuario (como la disponibilidad), para encontrar un producto aunque sea de otra ubicacion. Sin
+     * ubicacion: la del usuario o, para el ADMIN, el primer almacen.
+     */
+    @Transactional(readOnly = true)
+    public MapaAlmacenResponse mapa(Long ubicacionId) {
+        Long elegida = ubicacionId != null ? ubicacionId : accesoUbicacion.usuarioActual().ubicacionId();
+        if (elegida == null) {
+            elegida = ubicacionRepository.findByActivoTrueOrderByTipoDescIdAsc().stream()
+                    .filter(u -> u.getTipo() == TipoUbicacion.ALMACEN).findFirst()
+                    .orElseThrow(() -> new ReglaNegocioException("No hay un almacén activo")).getId();
+        }
+        Ubicacion ubicacion = buscador.ubicacionActiva(elegida);
+        List<MapaAlmacenResponse.Lugar> lugares = stockRepository.enMapa(ubicacion.getId()).stream()
+                .sorted(Comparator.comparing(Stock::getPasillo).thenComparing(Stock::getEstante)
+                        .thenComparing(Stock::getNivel).thenComparing(s -> s.getProducto().getNombre()))
+                .map(s -> new MapaAlmacenResponse.Lugar(s.getProducto().getId(), s.getProducto().getCodigo(),
+                        s.getProducto().getNombre(), s.getProducto().getUnidadBase(), s.getCantidad(), s.getPasillo(),
+                        s.getEstante(), s.getNivel(), s.getProducto().getImagenUrl()))
+                .toList();
+        return new MapaAlmacenResponse(ubicacion.getId(), ubicacion.getNombre(), List.of(PasilloAlmacen.values()),
+                PasilloAlmacen.ESTANTES, PasilloAlmacen.NIVELES, lugares);
     }
 
     @Transactional
