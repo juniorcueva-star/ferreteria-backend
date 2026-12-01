@@ -57,8 +57,12 @@ public class AgendaService {
                 .forEach(v -> eventos.add(EventoAgendaResponse.cobranza(v, hoy)));
         encargoRepository.pendientesPorEntregar(inicio, fin, ubicacion, limite)
                 .forEach(e -> eventos.add(EventoAgendaResponse.entrega(e, hoy)));
-        cotizacionRepository.porVencer(inicio, fin, ubicacion, limite)
-                .forEach(c -> eventos.add(EventoAgendaResponse.cotizacion(c)));
+        // Una cotizacion ya vencida no se puede cerrar: solo se muestran las que vencen desde hoy
+        LocalDate desdeCotizacion = inicio.isBefore(hoy) ? hoy : inicio;
+        if (!desdeCotizacion.isAfter(fin)) {
+            cotizacionRepository.porVencer(desdeCotizacion, fin, ubicacion, limite)
+                    .forEach(c -> eventos.add(EventoAgendaResponse.cotizacion(c)));
+        }
         eventos.sort(Comparator.comparing(EventoAgendaResponse::fecha)
                 .thenComparing(EventoAgendaResponse::tipo).thenComparing(EventoAgendaResponse::id));
 

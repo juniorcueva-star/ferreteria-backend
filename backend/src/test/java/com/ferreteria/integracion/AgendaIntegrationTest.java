@@ -117,6 +117,17 @@ class AgendaIntegrationTest extends IntegracionTestBase {
         jdbcTemplate.update("update encargo set fecha_entrega = ? where id = ?", hoy.minusDays(1), atrasado);
         fiar(vendedor1, 1, null);
         encargar(vendedor1, null);
+        Long cotizacion = leerId(postCon(vendedor1, "/api/cotizaciones", Map.of("diasValidez", 1,
+                "detalles", List.of(Map.of("presentacionId", datos.presentacionId(cemento, 0), "cantidad", 1))))
+                .andExpect(status().isCreated()).andReturn(), "$.id");
+        jdbcTemplate.update("update cotizacion set fecha_validez = ? where id = ?", hoy.minusDays(2), cotizacion);
+
+        // Mirando desde antes de hoy: el fiado vencido sale en su dia; la cotizacion vencida ya no (no se puede cerrar)
+        getCon(vendedor1, "/api/calendario?desde=" + hoy.minusDays(10) + "&hasta=" + hoy)
+                .andExpect(jsonPath("$.eventos.length()").value(2))
+                .andExpect(jsonPath("$.eventos[0].tipo").value("COBRANZA"))
+                .andExpect(jsonPath("$.eventos[0].atrasado").value(true))
+                .andExpect(jsonPath("$.eventos[1].tipo").value("ENTREGA"));
 
         getCon(vendedor1, rango())
                 .andExpect(jsonPath("$.eventos.length()").value(0))
