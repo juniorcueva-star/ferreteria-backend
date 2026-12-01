@@ -11,6 +11,7 @@ import com.ferreteria.dto.inventario.ConteoResponse;
 import com.ferreteria.dto.inventario.InventarioInicialRequest;
 import com.ferreteria.dto.inventario.KardexResponse;
 import com.ferreteria.dto.inventario.LineaProductoRequest;
+import com.ferreteria.dto.inventario.EmpaqueResponse;
 import com.ferreteria.dto.inventario.ResumenStockResponse;
 import com.ferreteria.dto.inventario.StockMinimoRequest;
 import com.ferreteria.dto.inventario.StockResponse;
@@ -129,7 +130,8 @@ public class InventarioService {
         BigDecimal total = porUbicacion.stream().map(ResumenStockResponse.StockUbicacion::cantidad)
                 .reduce(Montos.cantidad(BigDecimal.ZERO), BigDecimal::add);
         return new ResumenStockResponse(producto.getId(), producto.getCodigo(), producto.getNombre(),
-                producto.getUnidadBase(), producto.getCategoria().getNombre(), porUbicacion, total);
+                producto.getUnidadBase(), producto.getCategoria().getNombre(), porUbicacion, total,
+                EmpaqueResponse.de(producto));
     }
 
     @Transactional

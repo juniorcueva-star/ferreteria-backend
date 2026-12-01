@@ -490,3 +490,9 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   `GET /api/inventario/mapa` (cualquier usuario, solo lectura, como la disponibilidad) devuelve los productos activos
   ubicados. El frontend dibuja el plano en SVG, la ruta desde la puerta con tramos rectos y los pasos en palabras
   simples (hacia dónde girar, qué estante contar y dónde mirar). Los datos de demostración se ubican solos al arrancar.
+- **D117. Stock leído en empaques.** El stock sigue guardado en unidad base; `StockResponse` y `ResumenStockResponse`
+  traen `empaques` (presentaciones activas con factor mayor que 1, de mayor a menor) y el frontend lo lee como lo
+  cuenta el personal: 2100 u = "2 millares y 1 ciento", 1250 u = "1 millar, 2 cientos y 50 sueltas". Solo se
+  encadenan empaques que caben exacto uno dentro del otro (millar > ciento; la docena de 12 no cabe en un ciento),
+  para no mezclar docenas con cientos. Al pasar el mouse se ve para cuántos empaques alcanza de cada tipo ("Alcanza
+  para 2 millares · 21 cientos"). No cambia el esquema ni cómo se guarda el stock.

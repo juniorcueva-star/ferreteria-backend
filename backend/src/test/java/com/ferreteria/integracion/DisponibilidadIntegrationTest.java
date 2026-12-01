@@ -31,7 +31,7 @@ class DisponibilidadIntegrationTest extends IntegracionTestBase {
 
     @BeforeEach
     void preparar() throws Exception {
-        perno = datos.producto("PER-HEX", UnidadBase.UNIDAD, "0.50");
+        perno = datos.producto("PER-HEX", UnidadBase.UNIDAD, "0.50", "Ciento", "100", "40.00");
         tuerca = datos.producto("TUE-1", UnidadBase.UNIDAD, "0.20");
         cargarStock(perno, datos.tienda1, 10);
         cargarStock(perno, datos.tienda2, 25);
@@ -76,6 +76,19 @@ class DisponibilidadIntegrationTest extends IntegracionTestBase {
                 .andExpect(jsonPath("$.contenido[0].ubicaciones.length()").value(3))
                 .andExpect(jsonPath("$.contenido[0].ubicaciones[1].bajo").value(true))
                 .andExpect(jsonPath("$.contenido[0].ubicaciones[0].bajo").value(false));
+    }
+
+    @Test
+    @DisplayName("Trae los empaques de mas de 1 unidad para leer el stock en cientos; la Unidad no cuenta")
+    void empaquesParaLeerElStock() throws Exception {
+        getCon(vendedor1, "/api/inventario/resumen?productoIds={a},{b}", perno.getId(), tuerca.getId())
+                .andExpect(jsonPath("$.contenido[0].empaques.length()").value(1))
+                .andExpect(jsonPath("$.contenido[0].empaques[0].nombre").value("Ciento"))
+                .andExpect(jsonPath("$.contenido[0].empaques[0].factor").value(100))
+                .andExpect(jsonPath("$.contenido[1].empaques.length()").value(0));
+        getCon(vendedor1, "/api/inventario/stock?productoId={p}", perno.getId())
+                .andExpect(jsonPath("$.contenido[0].cantidad").value(10))
+                .andExpect(jsonPath("$.contenido[0].empaques[0].nombre").value("Ciento"));
     }
 
     @Test
