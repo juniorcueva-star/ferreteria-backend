@@ -21,6 +21,7 @@ import com.ferreteria.repository.UnidadMedidaRepository;
 import com.ferreteria.service.documentos.PlantillaImportacion;
 import com.ferreteria.service.documentos.PlantillaImportacion.Columna;
 import com.ferreteria.util.Montos;
+import com.ferreteria.util.TextoSeguro;
 import com.ferreteria.util.Validar;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.Cell;
@@ -255,6 +256,13 @@ public class ImportacionProductosService {
         Map<String, List<Fila>> porCodigo = new LinkedHashMap<>();
         for (Fila fila : filas) {
             String codigo = fila.valor(Columna.CODIGO);
+            // Las celdas no pasan por el filtro del JSON: se revisan aqui con la misma regla
+            for (Columna columna : Columna.values()) {
+                String problema = TextoSeguro.problema(fila.valor(columna));
+                if (problema != null) {
+                    lectura.errores.add(new ErrorFila(fila.numero(), codigo, columna.titulo.replace(" *", "") + ": " + problema));
+                }
+            }
             if (codigo == null) {
                 lectura.errores.add(new ErrorFila(fila.numero(), null, "Falta el código"));
             } else {

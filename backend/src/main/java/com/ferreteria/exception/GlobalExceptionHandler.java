@@ -1,5 +1,6 @@
 package com.ferreteria.exception;
 
+import com.ferreteria.config.TextoSeguroConfig;
 import com.ferreteria.dto.comun.ErrorResponse;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -70,6 +71,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> manejarJsonInvalido(HttpMessageNotReadableException ex) {
+        // Un texto con codigo o caracteres invisibles (TextoSeguroConfig): se dice que campo y por que
+        for (Throwable causa = ex.getCause(); causa != null; causa = causa.getCause()) {
+            if (causa instanceof TextoSeguroConfig.TextoNoPermitidoException texto) {
+                return responder(CodigoError.VALIDACION, "Los datos enviados no son validos", List.of(texto.getOriginalMessage()));
+            }
+        }
         return responder(CodigoError.SOLICITUD_INVALIDA,
                 "El cuerpo de la solicitud no es un JSON valido o tiene valores con formato incorrecto", List.of());
     }

@@ -11,6 +11,7 @@ import com.ferreteria.exception.RecursoNoEncontradoException;
 import com.ferreteria.exception.ReglaNegocioException;
 import com.ferreteria.repository.UsuarioRepository;
 import com.ferreteria.security.AccesoUbicacionService;
+import com.ferreteria.security.IntentosLogin;
 import com.ferreteria.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +31,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AccesoUbicacionService accesoUbicacion;
+    private final IntentosLogin intentosLogin;
 
     // Hash de relleno: si el usuario no existe igual se compara una contrasena, para que el tiempo de
     // respuesta no revele que usuarios existen.
@@ -37,14 +39,18 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
+        intentosLogin.verificar(request.username());
         Usuario usuario = usuarioRepository.findByUsername(request.username()).orElse(null);
         if (usuario == null) {
             passwordEncoder.matches(request.password(), hashRelleno());
+            intentosLogin.registrarFallo(request.username());
             throw new ApiException(CodigoError.CREDENCIALES_INVALIDAS, CREDENCIALES_INVALIDAS);
         }
         if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash()) || !usuario.isActivo()) {
+            intentosLogin.registrarFallo(request.username());
             throw new ApiException(CodigoError.CREDENCIALES_INVALIDAS, CREDENCIALES_INVALIDAS);
         }
+        intentosLogin.registrarAcierto(request.username());
         JwtService.TokenGenerado token = jwtService.generar(usuario);
         return new LoginResponse(token.token(), "Bearer", token.expiraEn(), UsuarioResponse.desde(usuario));
     }

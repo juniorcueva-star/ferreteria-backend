@@ -29,6 +29,11 @@ spring:
     # Cierra la conexion a la BD al terminar el servicio, no al terminar la respuesta HTTP
     open-in-view: false
 
+  # Mensajes de validacion en castellano ("debe ser mayor que 0"), sin importar el idioma del navegador
+  web:
+    locale: es_PE
+    locale-resolver: fixed
+
   data:
     web:
       pageable:

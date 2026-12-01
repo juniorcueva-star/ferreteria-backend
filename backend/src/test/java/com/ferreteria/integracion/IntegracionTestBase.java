@@ -2,6 +2,7 @@ package com.ferreteria.integracion;
 
 import com.ferreteria.entity.Producto;
 import com.ferreteria.entity.Ubicacion;
+import com.ferreteria.security.IntentosLogin;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,10 +40,12 @@ public abstract class IntegracionTestBase {
     @Autowired protected MockMvc mockMvc;
     @Autowired protected ObjectMapper objectMapper;
     @Autowired protected DatosPrueba datos;
+    @Autowired protected IntentosLogin intentosLogin;
 
     @BeforeEach
     void prepararDatos() {
         datos.reiniciar();
+        intentosLogin.reiniciar();
     }
 
     protected ResultActions getCon(String token, String url, Object... vars) throws Exception {

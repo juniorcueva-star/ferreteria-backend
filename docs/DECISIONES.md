@@ -514,3 +514,16 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   movimiento" aparece ya al final). La geometría sale de `src/logica/mapaAlmacen.ts`, así el camino y los pasos son
   los mismos. El plano 2D se queda: un selector "Ver en 3D / Ver plano" cambia la vista y se recuerda en el navegador
   (`ferreteria.vistaMapa`, 3D por defecto). Si el 3D no convence, basta con revertir el commit del frontend.
+- **D120. Textos sin código, freno de contraseñas y mensajes en castellano.** Revisión de seguridad con ataques
+  reales contra la API (números negativos, inyección SQL, HTML en nombres, caracteres invisibles, textos gigantes,
+  orden inyectado, sin token, token alterado, rol equivocado, contraseñas en serie).
+  1. `TextoSeguro` + `TextoSeguroConfig`: un deserializador de Jackson revisa todos los textos de todas las
+     solicitudes JSON, así ninguna pantalla nueva se olvida de la regla. Rechaza etiquetas HTML y scripts
+     (`<letra`, `</`, `<!`, `<?`, `javascript:`) y caracteres de control salvo salto de línea y tabulador. Acepta
+     los símbolos de ferretería (3/8", N°, Ø, 25%, A&B, "menor < 5"). Las contraseñas no se revisan. La importación
+     de Excel aplica la misma regla a cada celda y el frontend la repite en `textoSeguro()` (zod) para avisar al
+     escribir. React ya escapaba el texto al mostrarlo; esto evita que el código llegue a PDF, etiquetas o WhatsApp.
+  2. `IntentosLogin`: 5 contraseñas equivocadas seguidas bloquean ese usuario 15 minutos (429
+     DEMASIADOS_INTENTOS), aunque luego acierte; un acierto antes borra los fallos. En memoria (un solo servidor).
+     Se bloquea por usuario y no por IP porque las tiendas pueden salir a internet con la misma IP.
+  3. `spring.web.locale=es_PE` fijo: los mensajes de Bean Validation salen en castellano.
