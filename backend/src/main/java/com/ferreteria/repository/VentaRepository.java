@@ -16,7 +16,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecificationExecutor<Venta> {
@@ -82,4 +84,29 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     Page<Venta> findAll(Specification<Venta> spec, Pageable pageable);
 
     Optional<Venta> findByTokenPublico(String tokenPublico);
+
+    /**
+     * Fiados con saldo que vencen entre dos fechas, para el calendario de cobranzas (ubicacionId null = todas).
+     * Usa el indice parcial ix_venta_fiado_vencimiento (V22).
+     */
+    @Query("""
+            select v from Venta v join fetch v.ubicacion left join fetch v.cliente
+            where v.condicion = com.ferreteria.entity.enums.CondicionVenta.CREDITO
+              and v.estado = com.ferreteria.entity.enums.EstadoVenta.EMITIDA and v.saldoPendiente > 0
+              and v.fechaVencimiento between :desde and :hasta
+              and (:ubicacionId is null or v.ubicacion.id = :ubicacionId)
+            order by v.fechaVencimiento, v.id
+            """)
+    List<Venta> fiadosQueVencen(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
+                                @Param("ubicacionId") Long ubicacionId, Pageable limite);
+
+    /** Fiados con saldo sin fecha de vencimiento (no aparecen en el calendario). */
+    @Query("""
+            select count(v) from Venta v
+            where v.condicion = com.ferreteria.entity.enums.CondicionVenta.CREDITO
+              and v.estado = com.ferreteria.entity.enums.EstadoVenta.EMITIDA and v.saldoPendiente > 0
+              and v.fechaVencimiento is null
+              and (:ubicacionId is null or v.ubicacion.id = :ubicacionId)
+            """)
+    long contarFiadosSinVencimiento(@Param("ubicacionId") Long ubicacionId);
 }

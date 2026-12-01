@@ -496,3 +496,13 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   encadenan empaques que caben exacto uno dentro del otro (millar > ciento; la docena de 12 no cabe en un ciento),
   para no mezclar docenas con cientos. Al pasar el mouse se ve para cuántos empaques alcanza de cada tipo ("Alcanza
   para 2 millares · 21 cientos"). No cambia el esquema ni cómo se guarda el stock.
+- **D118. Calendario de cobranzas y entregas.** `GET /api/calendario?desde&hasta&ubicacionId` (ADMIN y VENDEDOR; el
+  vendedor solo su tienda, como el fiado) junta tres fuentes que ya existían o se completan aquí: fiados con saldo por
+  su `fecha_vencimiento` (COBRANZA), encargos pendientes por su nueva `fecha_entrega` (ENTREGA, V22, opcional, desde
+  hoy hasta un año, editable con `PUT /api/encargos/{id}/fecha-entrega`) y cotizaciones no anuladas ni convertidas
+  por su `fecha_validez` (COTIZACION, para llamar al cliente antes de que venza). Rango máximo 62 días (la pantalla
+  pide las 6 semanas del mes); por defecto el mes actual. `atrasados` trae aparte las cobranzas vencidas y entregas
+  atrasadas de hasta 2 años atrás aunque estén fuera del rango, y se cuentan los fiados y encargos sin fecha para
+  avisar que no aparecen. Índices parciales en V22 para leer solo lo pendiente. No se guarda nada nuevo para el
+  calendario: es una vista de lo que ya existe. En la pantalla cada tarea lleva su acción (ver la venta y cobrar,
+  recordar por WhatsApp, cambiar la fecha del encargo, ver la cotización).

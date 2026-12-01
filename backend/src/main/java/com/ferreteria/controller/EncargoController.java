@@ -5,6 +5,7 @@ import com.ferreteria.dto.comun.PaginaResponse;
 import com.ferreteria.dto.encargos.EncargoRequest;
 import com.ferreteria.dto.encargos.EncargoResponse;
 import com.ferreteria.dto.encargos.EntregaEncargoRequest;
+import com.ferreteria.dto.encargos.FechaEntregaRequest;
 import com.ferreteria.entity.enums.EstadoEncargo;
 import com.ferreteria.service.EncargoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,6 +65,13 @@ public class EncargoController {
     @PostMapping("/{id}/entregar")
     public EncargoResponse entregar(@PathVariable Long id, @Valid @RequestBody EntregaEncargoRequest request) {
         return encargoService.entregar(id, request);
+    }
+
+    @Operation(summary = "Cambiar fecha de entrega", description = "Dia prometido al cliente de un encargo pendiente "
+            + "(desde hoy hasta un ano). null = sin fecha. Aparece en el calendario")
+    @PutMapping("/{id}/fecha-entrega")
+    public EncargoResponse cambiarFechaEntrega(@PathVariable Long id, @RequestBody FechaEntregaRequest request) {
+        return encargoService.cambiarFechaEntrega(id, request);
     }
 
     @Operation(summary = "Anular encargo pendiente", description = "No toca el stock")

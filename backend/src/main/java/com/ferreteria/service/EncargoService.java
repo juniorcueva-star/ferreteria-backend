@@ -5,6 +5,7 @@ import com.ferreteria.dto.comun.PaginaResponse;
 import com.ferreteria.dto.encargos.EncargoRequest;
 import com.ferreteria.dto.encargos.EncargoResponse;
 import com.ferreteria.dto.encargos.EntregaEncargoRequest;
+import com.ferreteria.dto.encargos.FechaEntregaRequest;
 import com.ferreteria.dto.ventas.VentaDetalleRequest;
 import com.ferreteria.dto.ventas.VentaRequest;
 import com.ferreteria.dto.ventas.VentaResponse;
@@ -36,6 +37,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -57,6 +59,7 @@ public class EncargoService {
     private final VentaService ventaService;
     private final AccesoUbicacionService accesoUbicacion;
     private final Buscador buscador;
+    private final Calendario calendario;
 
     @Transactional
     public EncargoResponse crear(EncargoRequest request) {
@@ -90,6 +93,7 @@ public class EncargoService {
         encargo.setPrecioUnitario(precio);
         encargo.setCostoReferencia(costo);
         encargo.setObservacion(textoONulo(request.observacion()));
+        encargo.setFechaEntrega(validarFechaEntrega(request.fechaEntrega()));
         encargo.setUsuario(buscador.usuarioActual());
         return EncargoResponse.desde(encargoRepository.save(encargo));
     }
@@ -147,6 +151,31 @@ public class EncargoService {
         encargo.setVenta(ventaRepository.getReferenceById(registrada.id()));
         encargoRepository.flush();
         return EncargoResponse.desde(encargo);
+    }
+
+    /** Cambia el dia de entrega prometido de un encargo PENDIENTE (o lo quita con null). */
+    @Transactional
+    public EncargoResponse cambiarFechaEntrega(Long id, FechaEntregaRequest request) {
+        Encargo encargo = bloquear(id);
+        accesoUbicacion.validarAcceso(encargo.getUbicacion().getId());
+        validarPendiente(encargo, "cambiar la fecha de");
+        encargo.setFechaEntrega(validarFechaEntrega(request.fechaEntrega()));
+        return EncargoResponse.desde(encargo);
+    }
+
+    /** La fecha prometida no puede quedar en el pasado ni a mas de un ano. */
+    private LocalDate validarFechaEntrega(LocalDate fecha) {
+        if (fecha == null) {
+            return null;
+        }
+        LocalDate hoy = calendario.hoy();
+        if (fecha.isBefore(hoy)) {
+            throw new ReglaNegocioException("La fecha de entrega no puede ser anterior a hoy");
+        }
+        if (fecha.isAfter(hoy.plusYears(1))) {
+            throw new ReglaNegocioException("La fecha de entrega no puede pasar de un ano");
+        }
+        return fecha;
     }
 
     /** Solo un encargo PENDIENTE se anula. No toca el stock (nunca lo desconto). */

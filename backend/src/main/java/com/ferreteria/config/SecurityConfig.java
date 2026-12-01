@@ -114,7 +114,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/inventario/**").authenticated()
                 // Punto de venta
                 .requestMatchers("/api/clientes/**", "/api/cajas/**", "/api/ventas/**", "/api/fiado/**",
-                        "/api/encargos/**", "/api/cotizaciones/**")
+                        "/api/encargos/**", "/api/cotizaciones/**", "/api/calendario/**")
                 .hasAnyRole(ADMIN, VENDEDOR)
                 .requestMatchers(HttpMethod.GET, "/api/metodos-pago/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/unidades-medida/**").authenticated()

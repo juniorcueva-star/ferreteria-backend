@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface CotizacionRepository extends JpaRepository<Cotizacion, Long>, JpaSpecificationExecutor<Cotizacion> {
@@ -30,4 +32,15 @@ public interface CotizacionRepository extends JpaRepository<Cotizacion, Long>, J
     @Override
     @EntityGraph(attributePaths = {"ubicacion", "cliente", "usuario", "venta"})
     Page<Cotizacion> findAll(Specification<Cotizacion> spec, Pageable pageable);
+
+    /** Cotizaciones vigentes (no anuladas ni convertidas) que vencen entre dos fechas, para llamar al cliente. */
+    @Query("""
+            select c from Cotizacion c join fetch c.ubicacion left join fetch c.cliente
+            where c.estado <> com.ferreteria.entity.enums.EstadoCotizacion.ANULADA and c.venta is null
+              and c.fechaValidez between :desde and :hasta
+              and (:ubicacionId is null or c.ubicacion.id = :ubicacionId)
+            order by c.fechaValidez, c.id
+            """)
+    List<Cotizacion> porVencer(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
+                               @Param("ubicacionId") Long ubicacionId, Pageable limite);
 }

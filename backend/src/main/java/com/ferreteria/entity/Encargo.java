@@ -19,6 +19,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 /**
@@ -68,6 +69,10 @@ public class Encargo {
 
     @Column(length = 300)
     private String observacion;
+
+    // Dia prometido al cliente (opcional); aparece en el calendario mientras esta pendiente
+    @Column(name = "fecha_entrega")
+    private LocalDate fechaEntrega;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)

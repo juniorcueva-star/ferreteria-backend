@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface EncargoRepository extends JpaRepository<Encargo, Long>, JpaSpecificationExecutor<Encargo> {
@@ -28,4 +30,23 @@ public interface EncargoRepository extends JpaRepository<Encargo, Long>, JpaSpec
     @Override
     @EntityGraph(attributePaths = {"ubicacion", "cliente", "producto", "presentacion", "venta", "usuario"})
     Page<Encargo> findAll(Specification<Encargo> spec, Pageable pageable);
+
+    /** Encargos pendientes con entrega prometida entre dos fechas, para el calendario (ubicacionId null = todas). */
+    @Query("""
+            select e from Encargo e join fetch e.ubicacion left join fetch e.cliente join fetch e.producto
+                   join fetch e.presentacion
+            where e.estado = com.ferreteria.entity.enums.EstadoEncargo.PENDIENTE
+              and e.fechaEntrega between :desde and :hasta
+              and (:ubicacionId is null or e.ubicacion.id = :ubicacionId)
+            order by e.fechaEntrega, e.id
+            """)
+    List<Encargo> pendientesPorEntregar(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
+                                        @Param("ubicacionId") Long ubicacionId, Pageable limite);
+
+    @Query("""
+            select count(e) from Encargo e
+            where e.estado = com.ferreteria.entity.enums.EstadoEncargo.PENDIENTE and e.fechaEntrega is null
+              and (:ubicacionId is null or e.ubicacion.id = :ubicacionId)
+            """)
+    long contarPendientesSinFecha(@Param("ubicacionId") Long ubicacionId);
 }
