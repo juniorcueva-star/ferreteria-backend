@@ -506,3 +506,11 @@ Registro de las decisiones de diseno tomadas durante el desarrollo (que se decid
   avisar que no aparecen. Índices parciales en V22 para leer solo lo pendiente. No se guarda nada nuevo para el
   calendario: es una vista de lo que ya existe. En la pantalla cada tarea lleva su acción (ver la venta y cobrar,
   recordar por WhatsApp, cambiar la fecha del encargo, ver la cotización).
+- **D119. Mapa del almacén en 3D dibujado.** Pedido: que se vea "más gráfico" sin conexiones ni librerías nuevas.
+  `PlanoAlmacen3D` dibuja en SVG el mismo almacén del plano con una proyección axonométrica girada 30 grados (no 45
+  como un isométrico clásico) para que la puerta quede abajo y "a tu izquierda" sea la izquierda de la pantalla. Los
+  estantes tienen altura con sus 3 niveles en la cara que da al pasillo, cajitas donde hay productos, letreros de
+  colores en la pared del fondo y un muñequito que camina desde la puerta (SMIL `animateMotion`; con "reducir
+  movimiento" aparece ya al final). La geometría sale de `src/logica/mapaAlmacen.ts`, así el camino y los pasos son
+  los mismos. El plano 2D se queda: un selector "Ver en 3D / Ver plano" cambia la vista y se recuerda en el navegador
+  (`ferreteria.vistaMapa`, 3D por defecto). Si el 3D no convence, basta con revertir el commit del frontend.
